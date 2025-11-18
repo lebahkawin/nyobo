@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FindMate - Temukan Temanmu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #FFDAB9 0%, #E6E6FA 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Navigation Bar */
+        .navbar-custom {
+            background: linear-gradient(90deg, #FFB6B9 0%, #C9B6E4 100%);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 1rem;
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            color: #fff !important;
+            font-size: 1.5rem;
+        }
+
+        /* Main Container */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Map Container */
+        .map-container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .map-view {
+            background: linear-gradient(180deg, #E6F3FF 0%, #FFF5E6 100%);
+            height: 500px;
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Friend Avatar on Map */
+        .friend-marker {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: linear-gradient(135deg, #FFB6B9, #C9B6E4);
+        }
+
+        .friend-marker:hover {
+            transform: scale(1.2);
+            z-index: 10;
+        }
+
+        .friend-marker.ghost-mode {
+            opacity: 0.3;
+        }
+
+        /* Friend Status Badge */
+        .status-badge {
+            position: absolute;
+            bottom: -5px;
+            right: -5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .status-online { background: #4CAF50; }
+        .status-away { background: #FFC107; }
+        .status-busy { background: #F44336; }
+
+        /* Friends List */
+        .friends-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .friend-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #FFF0F5 0%, #F0E6FF 100%);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .friend-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .friend-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #FFB6B9, #C9B6E4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-right: 15px;
+        }
+
+        .friend-info {
+            flex: 1;
+        }
+
+        .friend-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .friend-status {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .friend-distance {
+            font-size: 0.8rem;
+            color: #999;
+            margin-left: 10px;
+        }
+
+        /* Chat Panel */
+        .chat-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            padding: 10px;
+        }
+
+        .message {
+            padding: 10px 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            max-width: 70%;
+        }
+
+        .message-sent {
+            background: linear-gradient(135deg, #FFB6B9, #FFC9D0);
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .message-received {
+            background: linear-gradient(135deg, #E6E6FA, #D8D8F0);
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 2px solid #FFB6B9;
+            border-radius: 25px;
+            padding: 10px 20px;
+        }
+
+        .chat-send-btn {
+            background: linear-gradient(135deg, #FFB6B9, #C9B6E4);
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(90deg, #FFB6B9 0%, #C9B6E4 100%);
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            text-align: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav-item:hover {
+            transform: scale(1.1);
+        }
+
+        .nav-item i {
+            font-size: 1.5rem;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .nav-item span {
+            font-size: 0.75rem;
+        }
+
+        .nav-item.active {
+            color: #FFE4E1;
+        }
+
+        /* Buttons */
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #FFB6B9, #C9B6E4);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 25px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Modal Customization */
+        .modal-content {
+            border-radius: 20px;
+            background: linear-gradient(135deg, #FFF5F5 0%, #F5F5FF 100%);
+        }
+
+        .modal-header {
+            border-bottom: 2px solid #FFB6B9;
+        }
+
+        /* Ghost Mode Toggle */
+        .ghost-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: white;
+            border-radius: 15px;
+            margin-bottom: 15px;
+        }
+
+        .toggle-switch {
+            width: 50px;
+            height: 26px;
+            background: #ccc;
+            border-radius: 13px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, #FFB6B9, #C9B6E4);
+        }
+
+        .toggle-slider {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            left: 26px;
+        }
+
+        /* Loading Animation */
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading i {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .map-view {
+                height: 350px;
+            }
+
+            .friends-panel, .chat-panel {
+                max-height: 400px;
+            }
+
+            .main-container {
+                padding-bottom: 80px;
+            }
+        }
+
+        /* Hide sections */
+        .section-hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-custom">
+        <div class="container-fluid">
+            <span class="navbar-brand">
+                <i class="bi bi-geo-alt-fill"></i> FindMate
+            </span>
+            <div>
+                <button class="btn btn-light btn-sm me-2" onclick="showSettings()">
+                    <i class="bi bi-gear-fill"></i>
+                </button>
+                <button class="btn btn-light btn-sm" onclick="addFriend()">
+                    <i class="bi bi-person-plus-fill"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <!-- Map Section -->
+        <div id="mapSection" class="section">
+            <div class="map-container">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0"><i class="bi bi-map"></i> Peta Teman</h5>
+                    <button class="btn btn-sm btn-primary-custom" onclick="centerMap()">
+                        <i class="bi bi-crosshair"></i> Pusatkan
+                    </button>
+                </div>
+                <div class="map-view" id="mapView">
+                    <!-- Friend markers will be added here dynamically -->
+                </div>
+            </div>
+
+            <!-- Friends List -->
+            <div class="friends-panel">
+                <h5 class="mb-3"><i class="bi bi-people-fill"></i> Teman Aktif</h5>
+                <div id="friendsList"></div>
+            </div>
+        </div>
+
+        <!-- Chat Section -->
+        <div id="chatSection" class="section section-hidden">
+            <div class="chat-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0" id="chatTitle"><i class="bi bi-chat-dots-fill"></i> Chat</h5>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="closeChat()">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="text-center text-muted">
+                        <p>Pilih teman untuk mulai chat</p>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" class="form-control chat-input" id="chatInput" placeholder="Ketik pesan...">
+                    <button class="btn chat-send-btn" onclick="sendMessage()">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Section -->
+        <div id="profileSection" class="section section-hidden">
+            <div class="friends-panel">
+                <h5 class="mb-3"><i class="bi bi-person-circle"></i> Profil Saya</h5>
+                <div class="text-center mb-4">
+                    <div class="friend-avatar" style="width: 100px; height: 100px; font-size: 48px; margin: 0 auto;">
+                        👤
+                    </div>
+                    <h4 class="mt-3" id="profileName">Saya</h4>
+                    <p class="text-muted">Online</p>
+                </div>
+
+                <div class="ghost-toggle">
+                    <div>
+                        <strong><i class="bi bi-eye-slash"></i> Ghost Mode</strong>
+                        <p class="text-muted mb-0" style="font-size: 0.85rem;">Sembunyikan lokasi dari teman</p>
+                    </div>
+                    <div class="toggle-switch" id="ghostToggle" onclick="toggleGhostMode()">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <h6>Riwayat Lokasi</h6>
+                    <div id="locationHistory"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <div class="container">
+            <div class="row">
+                <div class="col nav-item active" onclick="switchSection('map')">
+                    <i class="bi bi-map-fill"></i>
+                    <span>Peta</span>
+                </div>
+                <div class="col nav-item" onclick="switchSection('chat')">
+                    <i class="bi bi-chat-dots-fill"></i>
+                    <span>Chat</span>
+                </div>
+                <div class="col nav-item" onclick="switchSection('friends')">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Teman</span>
+                </div>
+                <div class="col nav-item" onclick="switchSection('profile')">
+                    <i class="bi bi-person-fill"></i>
+                    <span>Profil</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal fade" id="settingsModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-gear-fill"></i> Pengaturan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Pengguna</label>
+                        <input type="text" class="form-control" id="usernameInput" placeholder="Masukkan nama">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="statusSelect">
+                            <option value="online">🟢 Online</option>
+                            <option value="away">🟡 Away</option>
+                            <option value="busy">🔴 Sibuk</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-primary-custom" onclick="saveSettings()">Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Data Storage
+        let friends = [];
+        let currentUser = {
+            name: 'Saya',
+            status: 'online',
+            ghostMode: false,
+            location: { x: 50, y: 50 }
+        };
+        let currentChatFriend = null;
+        let chatHistory = {};
+
+        // Initialize
+        function init() {
+            loadData();
+            if (friends.length === 0) {
+                // Add sample friends
+                friends = [
+                    { id: 1, name: 'Andi', emoji: '😊', status: 'online', activity: 'Di rumah', location: { x: 30, y: 40 }, distance: '2.5 km' },
+                    { id: 2, name: 'Budi', emoji: '🎮', status: 'away', activity: 'Main game', location: { x: 60, y: 30 }, distance: '5.1 km' },
+                    { id: 3, name: 'Citra', emoji: '📚', status: 'online', activity: 'Di sekolah', location: { x: 45, y: 60 }, distance: '1.8 km' },
+                    { id: 4, name: 'Dewi', emoji: '☕', status: 'busy', activity: 'Di kafe', location: { x: 70, y: 50 }, distance: '3.2 km' },
+                    { id: 5, name: 'Eko', emoji: '🚗', status: 'online', activity: 'Dalam perjalanan', location: { x: 40, y: 25 }, distance: '6.7 km' }
+                ];
+                saveData();
+            }
+            renderMap();
+            renderFriendsList();
+            renderLocationHistory();
+        }
+
+        // Render Map
+        function renderMap() {
+            const mapView = document.getElementById('mapView');
+            mapView.innerHTML = '';
+
+            // Add current user marker
+            const userMarker = document.createElement('div');
+            userMarker.className = 'friend-marker';
+            userMarker.style.left = currentUser.location.x + '%';
+            userMarker.style.top = currentUser.location.y + '%';
+            userMarker.innerHTML = '👤';
+            userMarker.title = 'Saya';
+            mapView.appendChild(userMarker);
+
+            // Add friend markers
+            friends.forEach(friend => {
+                const marker = document.createElement('div');
+                marker.className = 'friend-marker';
+                if (currentUser.ghostMode) {
+                    marker.classList.add('ghost-mode');
+                }
+                marker.style.left = friend.location.x + '%';
+                marker.style.top = friend.location.y + '%';
+                marker.innerHTML = friend.emoji;
+                marker.title = friend.name;
+                marker.onclick = () => showFriendInfo(friend);
+
+                const statusBadge = document.createElement('div');
+                statusBadge.className = `status-badge status-${friend.status}`;
+                marker.appendChild(statusBadge);
+
+                mapView.appendChild(marker);
+            });
+        }
+
+        // Render Friends List
+        function renderFriendsList() {
+            const friendsList = document.getElementById('friendsList');
+            friendsList.innerHTML = '';
+
+            friends.forEach(friend => {
+                const friendItem = document.createElement('div');
+                friendItem.className = 'friend-item';
+                friendItem.onclick = () => openChat(friend);
+                friendItem.innerHTML = `
+                    <div class="friend-avatar">${friend.emoji}</div>
+                    <div class="friend-info">
+                        <div class="friend-name">${friend.name}</div>
+                        <div class="friend-status">
+                            <span class="status-badge status-${friend.status}" style="display: inline-block; width: 8px; height: 8px; margin-right: 5px;"></span>
+                            ${friend.activity}
+                        </div>
+                    </div>
+                    <div class="friend-distance">${friend.distance}</div>
+                `;
+                friendsList.appendChild(friendItem);
+            });
+        }
+
+        // Open Chat
+        function openChat(friend) {
+            currentChatFriend = friend;
+            document.getElementById('chatTitle').innerHTML = `<i class="bi bi-chat-dots-fill"></i> Chat dengan ${friend.name}`;
+            
+            switchSection('chat');
+            loadChatHistory(friend.id);
+        }
+
+        // Load Chat History
+        function loadChatHistory(friendId) {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = '';
+
+            const history = chatHistory[friendId] || [];
+            
+            if (history.length === 0) {
+                chatMessages.innerHTML = '<div class="text-center text-muted"><p>Belum ada pesan</p></div>';
+                return;
+            }
+
+            history.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${msg.sent ? 'message-sent' : 'message-received'}`;
+                messageDiv.textContent = msg.text;
+                chatMessages.appendChild(messageDiv);
+            });
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Send Message
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+
+            if (!text || !currentChatFriend) return;
+
+            if (!chatHistory[currentChatFriend.id]) {
+                chatHistory[currentChatFriend.id] = [];
+            }
+
+            chatHistory[currentChatFriend.id].push({
+                text: text,
+                sent: true,
+                timestamp: new Date()
+            });
+
+            input.value = '';
+            loadChatHistory(currentChatFriend.id);
+            saveData();
+
+            // Simulate response
+            setTimeout(() => {
+                chatHistory[currentChatFriend.id].push({
+                    text: 'Halo! Terima kasih pesannya 😊',
+                    sent: false,
+                    timestamp: new Date()
+                });
+                loadChatHistory(currentChatFriend.id);
+                saveData();
+            }, 1500);
+        }
+
+        // Close Chat
+        function closeChat() {
+            switchSection('map');
+            currentChatFriend = null;
+        }
+
+        // Switch Section
+        function switchSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('section-hidden'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+            if (section === 'map') {
+                document.getElementById('mapSection').classList.remove('section-hidden');
+                document.querySelectorAll('.nav-item')[0].classList.add('active');
+            } else if (section === 'chat') {
+                document.getElementById('chatSection').classList.remove('section-hidden');
+                document.querySelectorAll('.nav-item')[1].classList.add('active');
+            } else if (section === 'friends') {
+                document.getElementById('mapSection').classList.remove('section-hidden');
+                document.querySelectorAll('.nav-item')[2].classList.add('active');
+                document.querySelector('.friends-panel').scrollIntoView({ behavior: 'smooth' });
+            } else if (section === 'profile') {
+                document.getElementById('profileSection').classList.remove('section-hidden');
+                document.querySelectorAll('.nav-item')[3].classList.add('active');
+            }
+        }
+
+        // Toggle Ghost Mode
+        function toggleGhostMode() {
+            currentUser.ghostMode = !currentUser.ghostMode;
+            const toggle = document.getElementById('ghostToggle');
+            
+            if (currentUser.ghostMode) {
+                toggle.classList.add('active');
+            } else {
+                toggle.classList.remove('active');
+            }
+
+            renderMap();
+            saveData();
+        }
+
+        // Show Friend Info
+        function showFriendInfo(friend) {
+            alert(`${friend.name}\n${friend.activity}\nJarak: ${friend.distance}`);
+        }
+
+        // Center Map
+        function centerMap() {
+            alert('Peta dipusatkan ke lokasi Anda');
+        }
+
+        // Add Friend
+        function addFriend() {
+            const name = prompt('Masukkan nama teman:');
+            if (name) {
+                const emojis = ['😊', '😎', '🎮', '📚', '☕', '🚗', '🎵', '⚽', '🎨', '🍕'];
+                const newFriend = {
+                    id: Date.now(),
+                    name: name,
+                    emoji: emojis[Math.floor(Math.random() * emojis.length)],
+                    status: 'online',
+                    activity: 'Baru bergabung',
+                    location: {
+                        x: Math.random() * 80 + 10,
+                        y: Math.random() * 80 + 10
+                    },
+                    distance: (Math.random() * 10).toFixed(1) + ' km'
+                };
+                friends.push(newFriend);
+                saveData();
+                renderMap();
+                renderFriendsList();
+            }
+        }
+
+        // Show Settings
+        function showSettings() {
+            const modal = new bootstrap.Modal(document.getElementById('settingsModal'));
+            document.getElementById('usernameInput').value = currentUser.name;
+            document.getElementById('statusSelect').value = currentUser.status;
+            modal.show();
+        }
+
+        // Save Settings
+        function saveSettings() {
+            currentUser.name = document.getElementById('usernameInput').value || 'Saya';
+            currentUser.status = document.getElementById('statusSelect').value;
+            document.getElementById('profileName').textContent = currentUser.name;
+            saveData();
+            bootstrap.Modal.getInstance(document.getElementById('settingsModal')).hide();
+        }
+
+        // Render Location History
+        function renderLocationHistory() {
+            const historyDiv = document.getElementById('locationHistory');
+            const locations = [
+                { place: '🏠 Rumah', time: '2 jam yang lalu', duration: '6 jam' },
+                { place: '🏫 Sekolah', time: '8 jam yang lalu', duration: '4 jam' },
+                { place: '☕ Kafe', time: '12 jam yang lalu', duration: '2 jam' }
+            ];
+
+            historyDiv.innerHTML = locations.map(loc => `
+                <div class="friend-item mb-2">
+                    <div style="font-size: 24px; margin-right: 10px;">${loc.place.split(' ')[0]}</div>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 500;">${loc.place.split(' ').slice(1).join(' ')}</div>
+                        <div style="font-size: 0.85rem; color: #666;">${loc.time} • ${loc.duration}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Save Data to localStorage
+        function saveData() {
+            localStorage.setItem('findmate_user', JSON.stringify(currentUser));
+            localStorage.setItem('findmate_friends', JSON.stringify(friends));
+            localStorage.setItem('findmate_chat', JSON.stringify(chatHistory));
+        }
+
+        // Load Data from localStorage
+        function loadData() {
+            const savedUser = localStorage.getItem('findmate_user');
+            const savedFriends = localStorage.getItem('findmate_friends');
+            const savedChat = localStorage.getItem('findmate_chat');
+
+            if (savedUser) currentUser = JSON.parse(savedUser);
+            if (savedFriends) friends = JSON.parse(savedFriends);
+            if (savedChat) chatHistory = JSON.parse(savedChat);
+
+            if (currentUser.ghostMode) {
+                document.getElementById('ghostToggle').classList.add('active');
+            }
+        }
+
+        // Initialize on load
+        window.onload = init;
+
+        // Enter key to send message
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('chatInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
